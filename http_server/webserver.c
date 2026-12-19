@@ -2,10 +2,14 @@
 #include <errno.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
+#include <unistd.h>
 
 #define PORT 8080
+#define BUFFER_SIZE 1024
 
 int main() {
+    char buffer[BUFFER_SIZE];
+
     // create a socket
     int sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if (sockfd == -1) {
@@ -35,6 +39,25 @@ int main() {
         return 1;
     }
     printf("Server listening for connections\n");
-    
+
+    while (1) {
+        // accepting incoming connections
+        int newsockfd = accept(sockfd, (struct sockaddr *)&host_addr, (socklen_t *)&host_addrlen);
+        if (newsockfd < 0) {
+            perror("Webserver (accept)");
+            continue;
+        }
+        printf("Connection accepted\n");
+        
+        // read from the socket
+        int valread = read(newsockfd, buffer, BUFFER_SIZE);
+        if (valread < 0) {
+            perror("Webserver (read)");
+            continue;
+        }
+
+        close(newsockfd);
+    }
+
     return 0;
 }

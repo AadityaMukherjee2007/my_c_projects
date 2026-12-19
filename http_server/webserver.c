@@ -3,12 +3,17 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#include <string.h>
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
 
 int main() {
     char buffer[BUFFER_SIZE];
+    char resp[] = "HTTP/1.0 200 OK\r\n"
+"Server: webserver-c\r\n"
+"Content-type: text/html\r\n\r\n"
+"<html>hello, world</html>\r\n";
 
     // create a socket
     int sockfd = socket(AF_INET, SOCK_STREAM, 0);
@@ -53,6 +58,13 @@ int main() {
         int valread = read(newsockfd, buffer, BUFFER_SIZE);
         if (valread < 0) {
             perror("Webserver (read)");
+            continue;
+        }
+
+        // write to the socket
+        int valwrite = write(newsockfd, resp, strlen(resp));
+        if (valwrite < 0) {
+            perror("Webserver (write)");
             continue;
         }
 

@@ -1,0 +1,12 @@
+# Ignore everything
+*
+
+# Let Git look inside folders
+!*/
+
+# Allow only these
+!*.c
+!*.h
+!Makefile
+!README.md
+!.gitignore

@@ -32,13 +32,16 @@ int main() {
     host_addr.sin_addr.s_addr = htonl(INADDR_ANY);
 
     // create client address
-    /*struct sockaddr_in client_addr;
-    int client_addrlen = sizeof(client_addr);*/
+    struct sockaddr_in client_addr;
+    int client_addrlen = sizeof(client_addr);
 
     // bind the socket to the address
 
     int opt = 1;
-    setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+    if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) == -1) {
+        perror("Webserver (setsockopt)");
+        return 1;
+    }
 
     if (bind(sockfd, (struct sockaddr *)&host_addr, host_addrlen) != 0) {
         perror("Webserver (bind)");
@@ -55,7 +58,7 @@ int main() {
 
     while (1) {
         // accepting incoming connections
-        int newsockfd = accept(sockfd, (struct sockaddr *)&host_addr, (socklen_t *)&host_addrlen);
+        int newsockfd = accept(sockfd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addrlen);
         if (newsockfd < 0) {
             perror("Webserver (accept)");
             close(newsockfd);
@@ -80,6 +83,7 @@ int main() {
             close(newsockfd);
             continue;
         }
+        buffer[valread] = '\0';
 
         // read the request
         char method[16], uri[256], version[16];
@@ -87,7 +91,7 @@ int main() {
             close(newsockfd);
             continue;
         }
-        printf("[%s:%u] %s %s %s\n", inet_ntoa(host_addr.sin_addr), ntohs(host_addr.sin_port), method, uri, version);
+        printf("[%s:%u] %s %s %s\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), method, uri, version);
 
         // write to the socket
         int valwrite = write(newsockfd, resp, strlen(resp));
@@ -97,7 +101,6 @@ int main() {
             continue;
         }
         
-        buffer[valread] = '\0';
         close(newsockfd);
     }
 

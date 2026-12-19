@@ -31,6 +31,10 @@ int main() {
     host_addr.sin_port = htons(PORT);
     host_addr.sin_addr.s_addr = htonl(INADDR_ANY);
 
+    // create client address
+    struct sockaddr_in client_addr;
+    int client_addrlen = sizeof(client_addr);
+
     // bind the socket to the address
     if (bind(sockfd, (struct sockaddr *)&host_addr, host_addrlen) != 0) {
         perror("Webserver (bind)");
@@ -54,12 +58,21 @@ int main() {
         }
         printf("Connection accepted\n");
         
+        // get client address
+        int sockn = getsockname(newsockfd, (struct sockaddr *)&client_addr , (socklen_t *)&client_addrlen);
+
+        if (sockn < 0) {
+            perror("Webserver (getsockname)");
+            continue;
+        }
+        
         // read from the socket
         int valread = read(newsockfd, buffer, BUFFER_SIZE);
         if (valread < 0) {
             perror("Webserver (read)");
             continue;
         }
+        printf("[%s:%u]\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port));
 
         // write to the socket
         int valwrite = write(newsockfd, resp, strlen(resp));

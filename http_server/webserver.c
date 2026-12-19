@@ -32,10 +32,14 @@ int main() {
     host_addr.sin_addr.s_addr = htonl(INADDR_ANY);
 
     // create client address
-    struct sockaddr_in client_addr;
-    int client_addrlen = sizeof(client_addr);
+    /*struct sockaddr_in client_addr;
+    int client_addrlen = sizeof(client_addr);*/
 
     // bind the socket to the address
+
+    int opt = 1;
+    setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+
     if (bind(sockfd, (struct sockaddr *)&host_addr, host_addrlen) != 0) {
         perror("Webserver (bind)");
         return 1;
@@ -54,37 +58,46 @@ int main() {
         int newsockfd = accept(sockfd, (struct sockaddr *)&host_addr, (socklen_t *)&host_addrlen);
         if (newsockfd < 0) {
             perror("Webserver (accept)");
+            close(newsockfd);
             continue;
         }
         printf("Connection accepted\n");
         
         // get client address
-        int sockn = getsockname(newsockfd, (struct sockaddr *)&client_addr , (socklen_t *)&client_addrlen);
+        
+        /*int sockn = getsockname(newsockfd, (struct sockaddr *)&client_addr , (socklen_t *)&client_addrlen);
 
         if (sockn < 0) {
             perror("Webserver (getsockname)");
+            close(newsockfd);
             continue;
-        }
+        }*/
         
         // read from the socket
-        int valread = read(newsockfd, buffer, BUFFER_SIZE);
+        int valread = read(newsockfd, buffer, BUFFER_SIZE - 1);
         if (valread < 0) {
             perror("Webserver (read)");
+            close(newsockfd);
             continue;
         }
 
         // read the request
-        char method[BUFFER_SIZE], uri[BUFFER_SIZE], version[BUFFER_SIZE];
-        sscanf(buffer, "%s %s %s", method, uri, version);
-        printf("[%s:%u] %s %s %s\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), method, uri, version);
+        char method[16], uri[256], version[16];
+        if (sscanf(buffer, "%15s %255s %15s", method, uri, version) != 3) {
+            close(newsockfd);
+            continue;
+        }
+        printf("[%s:%u] %s %s %s\n", inet_ntoa(host_addr.sin_addr), ntohs(host_addr.sin_port), method, uri, version);
 
         // write to the socket
         int valwrite = write(newsockfd, resp, strlen(resp));
         if (valwrite < 0) {
             perror("Webserver (write)");
+            close(newsockfd);
             continue;
         }
-
+        
+        buffer[valread] = '\0';
         close(newsockfd);
     }
 

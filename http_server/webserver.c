@@ -29,5 +29,12 @@ int main() {
     }
     printf("Socket successfully bound to address\n");
     
+    // listen for incoming connections
+    if (listen(sockfd, SOMAXCONN) != 0) {
+        perror("Webserver (listen)");
+        return 1;
+    }
+    printf("Server listening for connections\n");
+    
     return 0;
 }
